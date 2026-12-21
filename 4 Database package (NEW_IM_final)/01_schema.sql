@@ -62,3 +62,19 @@ CREATE TABLE share (
     share_no   INTEGER NOT NULL CHECK (share_no > 0),
     UNIQUE (circle_id, share_no)
 );
+
+-- ---------------------------------------------------------------------
+-- 4. SHARE_HOLDING: who owns a share and for which period (to_date is EXCLUSIVE)
+-- ---------------------------------------------------------------------
+CREATE TABLE share_holding (
+    holding_id  INTEGER PRIMARY KEY,
+    share_id    INTEGER NOT NULL REFERENCES share(share_id),
+    person_id   INTEGER NOT NULL REFERENCES person(person_id),
+    from_date   TEXT NOT NULL CHECK (date(from_date) IS from_date),
+    to_date     TEXT CHECK (date(to_date) IS to_date),
+    end_reason  TEXT CHECK (end_reason IN ('dropout', 'replaced', 'transfer')),
+    UNIQUE (share_id, from_date),
+    CHECK (to_date IS NULL OR to_date > from_date),
+    CHECK ((to_date IS NULL AND end_reason IS NULL)
+        OR (to_date IS NOT NULL AND end_reason IS NOT NULL))
+);
