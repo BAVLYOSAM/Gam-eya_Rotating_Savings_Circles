@@ -25,3 +25,12 @@ UPDATE share_holding SET to_date = '2026-01-01' WHERE holding_id = 7;
 
 -- T05 [REJECT:CHECK constraint failed] A holding with an end_reason but no end date
 UPDATE share_holding SET end_reason = 'dropout' WHERE holding_id = 1;
+
+-- T06 [REJECT:Rule 2] A guarantor guaranteeing his own share (holding 6 belongs to Heba, person 5)
+INSERT INTO guarantee (holding_id, guarantor_id, from_date) VALUES (6, 5, '2026-12-01');
+
+-- T07 [REJECT:FOREIGN KEY constraint failed] A guarantee for a holding that does not exist
+INSERT INTO guarantee (holding_id, guarantor_id, from_date) VALUES (999, 12, '2026-12-01');
+
+-- T08 [REJECT:UNIQUE constraint failed: contribution.round_id, contribution.share_id] A second contribution for the same share in the same round
+INSERT INTO contribution (round_id, share_id, amount_due) VALUES (1, 1, 1000);
