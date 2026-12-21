@@ -103,3 +103,16 @@ INSERT INTO guarantor_reimbursement (payment_id, amount, reimbursed_date)
 VALUES ((SELECT p.payment_id FROM payment p JOIN contribution c ON c.contribution_id = p.contribution_id
          WHERE c.round_id = 3 AND c.share_id = 6), 580, '2026-12-01');
 SELECT member_id, guarantor_id, paid_for_member, reimbursed, member_still_owes_guarantor FROM v_guarantor_payment WHERE round_no = 3 AND circle_id = 1;
+
+-- T27 [REJECT:Rule 15] A penalty assessed on the due date itself (round 4, due 2026-10-05)
+INSERT INTO penalty (contribution_id, amount, assessed_date, status)
+VALUES ((SELECT contribution_id FROM contribution WHERE round_id = 4 AND share_id = 9), 20, '2026-10-05', 'charged');
+
+-- T28 [ACCEPT] A penalty on a contribution that has NO payment at all (Tarek, round 4): the balance becomes 1,020
+INSERT INTO penalty (contribution_id, amount, assessed_date, status)
+VALUES ((SELECT contribution_id FROM contribution WHERE round_id = 4 AND share_id = 9), 20, '2026-10-20', 'charged');
+SELECT amount_due, paid, penalties, balance FROM v_contribution_balance WHERE round_id = 4 AND share_id = 9;
+
+-- T29 [REJECT:CHECK constraint failed] A penalty with an unknown status (the date is valid, so only the CHECK can fail)
+INSERT INTO penalty (contribution_id, amount, assessed_date, status)
+VALUES ((SELECT contribution_id FROM contribution WHERE round_id = 4 AND share_id = 9), 20, '2026-12-01', 'cancelled');
