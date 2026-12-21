@@ -157,3 +157,14 @@ CREATE TABLE turn_assignment (
 CREATE TABLE swap_complete (
     swap_id INTEGER PRIMARY KEY
 );
+
+-- ---------------------------------------------------------------------
+-- 10. CONTRIBUTION: the obligation of one share to pay for one round
+-- ---------------------------------------------------------------------
+CREATE TABLE contribution (
+    contribution_id  INTEGER PRIMARY KEY,
+    round_id         INTEGER NOT NULL REFERENCES circle_round(round_id),
+    share_id         INTEGER NOT NULL REFERENCES share(share_id),
+    amount_due       NUMERIC NOT NULL CHECK (amount_due > 0),
+    UNIQUE (round_id, share_id)
+);
