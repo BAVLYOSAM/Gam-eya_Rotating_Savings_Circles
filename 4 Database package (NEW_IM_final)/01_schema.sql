@@ -114,3 +114,21 @@ CREATE TABLE circle_round (
     UNIQUE (cycle_id, round_no),
     UNIQUE (cycle_id, due_date)
 );
+
+-- ---------------------------------------------------------------------
+-- 8. TURN_SWAP: an approved exchange of turns between two shares
+-- ---------------------------------------------------------------------
+CREATE TABLE turn_swap (
+    swap_id      INTEGER PRIMARY KEY,
+    cycle_id     INTEGER NOT NULL REFERENCES cycle(cycle_id),
+    share_a      INTEGER NOT NULL REFERENCES share(share_id),
+    share_b      INTEGER NOT NULL REFERENCES share(share_id),
+    approved_by  INTEGER NOT NULL REFERENCES person(person_id),
+    swap_date    TEXT NOT NULL CHECK (date(swap_date) IS swap_date),
+    CHECK (share_a <> share_b),
+    -- Rule 8b (exactly two versions per swap): a swap row is only allowed to COMMIT if swap_complete
+    -- says that it already has its two turn versions. DEFERRED = checked at COMMIT, so the swap and
+    -- its two turn versions must be inserted together inside ONE transaction (BEGIN ... COMMIT).
+    CONSTRAINT swap_has_two_versions FOREIGN KEY (swap_id) REFERENCES swap_complete(swap_id)
+        DEFERRABLE INITIALLY DEFERRED
+);
