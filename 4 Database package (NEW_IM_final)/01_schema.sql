@@ -323,3 +323,12 @@ BEGIN
           AND NEW.from_date < COALESCE(h.to_date, '9999-12-31')
           AND COALESCE(NEW.to_date, '9999-12-31') > h.from_date);
 END;
+
+-- Rule 2: the guarantor must be a different person from the holder
+CREATE TRIGGER trg_guarantor_not_holder
+BEFORE INSERT ON guarantee
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 2: a guarantor cannot guarantee his own share')
+    WHERE NEW.guarantor_id = (SELECT person_id FROM share_holding
+                              WHERE holding_id = NEW.holding_id);
+END;
