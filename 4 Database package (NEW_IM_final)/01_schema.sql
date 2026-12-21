@@ -294,3 +294,32 @@ JOIN share_holding h ON h.share_id = c.share_id
                     AND r.due_date >= h.from_date
                     AND (h.to_date IS NULL OR r.due_date < h.to_date)
 WHERE pay.paid_by <> h.person_id;
+
+-- =====================================================================
+-- BUSINESS RULES that a simple CHECK cannot express -> triggers
+-- Each rule has its own message so the tests can prove WHICH rule fired.
+-- =====================================================================
+
+-- Rule 1: holdings of the same share must not overlap in time (insert and update)
+CREATE TRIGGER trg_holding_no_overlap
+BEFORE INSERT ON share_holding
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 1: holdings of the same share must not overlap')
+    WHERE EXISTS (
+        SELECT 1 FROM share_holding h
+        WHERE h.share_id = NEW.share_id
+          AND NEW.from_date < COALESCE(h.to_date, '9999-12-31')
+          AND COALESCE(NEW.to_date, '9999-12-31') > h.from_date);
+END;
+
+CREATE TRIGGER trg_holding_no_overlap_upd
+BEFORE UPDATE OF share_id, from_date, to_date ON share_holding
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 1: holdings of the same share must not overlap')
+    WHERE EXISTS (
+        SELECT 1 FROM share_holding h
+        WHERE h.share_id = NEW.share_id
+          AND h.holding_id <> NEW.holding_id
+          AND NEW.from_date < COALESCE(h.to_date, '9999-12-31')
+          AND COALESCE(NEW.to_date, '9999-12-31') > h.from_date);
+END;
