@@ -132,3 +132,18 @@ CREATE TABLE turn_swap (
     CONSTRAINT swap_has_two_versions FOREIGN KEY (swap_id) REFERENCES swap_complete(swap_id)
         DEFERRABLE INITIALLY DEFERRED
 );
+
+-- ---------------------------------------------------------------------
+-- 9. TURN_ASSIGNMENT: versions of "which share receives the pot in this round".
+--    Version 1 = original order (no swap). A swap adds a new version; nothing is overwritten.
+-- ---------------------------------------------------------------------
+CREATE TABLE turn_assignment (
+    round_id    INTEGER NOT NULL REFERENCES circle_round(round_id),
+    version_no  INTEGER NOT NULL CHECK (version_no > 0),
+    share_id    INTEGER NOT NULL REFERENCES share(share_id),
+    swap_id     INTEGER REFERENCES turn_swap(swap_id),
+    PRIMARY KEY (round_id, version_no),
+    UNIQUE (round_id, swap_id),
+    CHECK ((version_no = 1 AND swap_id IS NULL)
+        OR (version_no > 1 AND swap_id IS NOT NULL))
+);
