@@ -146,3 +146,29 @@ INSERT INTO turn_assignment (round_id, version_no, share_id, swap_id) VALUES
   (9, 3, 10, (SELECT MAX(swap_id) FROM turn_swap));
 SELECT r.round_no, ct.version_no, s.share_no FROM v_current_turn ct JOIN circle_round r ON r.round_id = ct.round_id
 JOIN share s ON s.share_id = ct.share_id WHERE r.round_no BETWEEN 8 AND 12 AND r.cycle_id = 1 ORDER BY r.round_no;
+
+-- T35 [REJECT:Rule 5c] Payout of round 6 to the right share (2, Ahmed) but the WRONG person (Omar)
+INSERT INTO payout (round_id, share_id, paid_to, amount, payout_date) VALUES (6, 2, 4, 12000, '2026-12-06');
+
+-- T36 [ACCEPT] Payout of round 6 to the right share and the right person (Ahmed)
+INSERT INTO payout (round_id, share_id, paid_to, amount, payout_date) VALUES (6, 2, 2, 12000, '2026-12-06');
+SELECT round_id, share_id, paid_to, payout_date FROM payout WHERE round_id = 6;
+
+-- T37 [REJECT:Rule 5a] Payout of round 8 to share 12, which held the turn in an OLD version (the current turn is share 9)
+INSERT INTO payout (round_id, share_id, paid_to, amount, payout_date) VALUES (8, 12, 11, 12000, '2027-02-06');
+
+-- T38 [REJECT:Rule 5b] Payout of round 6 dated before the round's due date (2026-12-05)
+INSERT INTO payout (round_id, share_id, paid_to, amount, payout_date) VALUES (6, 2, 2, 12000, '2026-12-04');
+
+-- T39 [REJECT:Rule 5c] Payout of round 7 (share 7) to Youssef in 2027: he left share 7 on 2026-10-25
+INSERT INTO payout (round_id, share_id, paid_to, amount, payout_date) VALUES (7, 7, 6, 12000, '2027-01-06');
+
+-- T40 [ACCEPT] Payout of round 7 (share 7) to Karim, the current holder
+INSERT INTO payout (round_id, share_id, paid_to, amount, payout_date) VALUES (7, 7, 13, 12000, '2027-01-06');
+SELECT round_id, share_id, paid_to, payout_date FROM payout WHERE round_id = 7;
+
+-- T41 [REJECT:UNIQUE constraint failed: payout.round_id] A second payout for round 1 (every payout rule is satisfied, only the uniqueness fails)
+INSERT INTO payout (round_id, share_id, paid_to, amount, payout_date) VALUES (1, 1, 1, 12000, '2026-07-07');
+
+-- T42 [REJECT:Rule 5c] Changing the recipient of an existing payout to a person who does not hold the share (UPDATE path)
+UPDATE payout SET paid_to = 4 WHERE round_id = 1;
