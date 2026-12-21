@@ -116,3 +116,33 @@ SELECT amount_due, paid, penalties, balance FROM v_contribution_balance WHERE ro
 -- T29 [REJECT:CHECK constraint failed] A penalty with an unknown status (the date is valid, so only the CHECK can fail)
 INSERT INTO penalty (contribution_id, amount, assessed_date, status)
 VALUES ((SELECT contribution_id FROM contribution WHERE round_id = 4 AND share_id = 9), 20, '2026-12-01', 'cancelled');
+
+-- T30 [REJECT:Rule 7: version_no must be the next version] Turn version 5 for round 3, skipping versions
+INSERT INTO turn_assignment (round_id, version_no, share_id, swap_id) VALUES (3, 5, 4, 1);
+
+-- T31 [REJECT:Rule 8] Version 2 of round 3 gives the turn to share 4, which is not part of swap 1 (shares 2 and 6)
+INSERT INTO turn_assignment (round_id, version_no, share_id, swap_id) VALUES (3, 2, 4, 1);
+
+-- T32 [REJECT:Rule 9] A valid-looking swap (shares 1 and 2) on round 1, whose pot was already paid out
+INSERT INTO turn_swap (cycle_id, share_a, share_b, approved_by, swap_date) VALUES (1, 1, 2, 1, '2026-12-05');
+INSERT INTO turn_assignment (round_id, version_no, share_id, swap_id) VALUES (1, 2, 2, (SELECT MAX(swap_id) FROM turn_swap));
+
+-- T33 [ACCEPT] One more valid swap (shares 10 and 11, rounds 10 and 11): the current order changes, nothing is lost
+INSERT INTO turn_swap (cycle_id, share_a, share_b, approved_by, swap_date) VALUES (1, 10, 11, 1, '2026-12-05');
+INSERT INTO turn_assignment (round_id, version_no, share_id, swap_id) VALUES
+  (10, 2, 11, (SELECT MAX(swap_id) FROM turn_swap)),
+  (11, 2, 10, (SELECT MAX(swap_id) FROM turn_swap));
+SELECT r.round_no, ct.version_no, s.share_no FROM v_current_turn ct JOIN circle_round r ON r.round_id = ct.round_id
+JOIN share s ON s.share_id = ct.share_id WHERE r.round_no BETWEEN 8 AND 12 AND r.cycle_id = 1 ORDER BY r.round_no;
+
+-- T34 [ACCEPT] CONSECUTIVE swaps: swap A (shares 10,11) and then swap B (shares 10,12) touch round 11 twice; round 11 ends with 3 versions
+INSERT INTO turn_swap (cycle_id, share_a, share_b, approved_by, swap_date) VALUES (1, 10, 11, 1, '2026-12-05');
+INSERT INTO turn_assignment (round_id, version_no, share_id, swap_id) VALUES
+  (10, 2, 11, (SELECT MAX(swap_id) FROM turn_swap)),
+  (11, 2, 10, (SELECT MAX(swap_id) FROM turn_swap));
+INSERT INTO turn_swap (cycle_id, share_a, share_b, approved_by, swap_date) VALUES (1, 10, 12, 1, '2026-12-05');
+INSERT INTO turn_assignment (round_id, version_no, share_id, swap_id) VALUES
+  (11, 3, 12, (SELECT MAX(swap_id) FROM turn_swap)),
+  (9, 3, 10, (SELECT MAX(swap_id) FROM turn_swap));
+SELECT r.round_no, ct.version_no, s.share_no FROM v_current_turn ct JOIN circle_round r ON r.round_id = ct.round_id
+JOIN share s ON s.share_id = ct.share_id WHERE r.round_no BETWEEN 8 AND 12 AND r.cycle_id = 1 ORDER BY r.round_no;
