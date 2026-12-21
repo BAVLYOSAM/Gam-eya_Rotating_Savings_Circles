@@ -64,3 +64,21 @@ INSERT INTO person (full_name, phone, national_id) VALUES ('Test Person', '01099
 
 -- T18 [REJECT:UNIQUE constraint failed: person.phone] A phone number that already belongs to Mona
 INSERT INTO person (full_name, phone) VALUES ('Test Person', '01000000001');
+
+-- T19 [REJECT:Rule 11] A stranger (Salma) pays Tarek's unpaid contribution of round 4
+INSERT INTO payment (contribution_id, paid_by, amount, paid_date)
+VALUES ((SELECT contribution_id FROM contribution WHERE round_id = 4 AND share_id = 9), 14, 1000, '2026-12-05');
+
+-- T20 [ACCEPT] Tarek's guarantor Mahmoud pays Tarek's unpaid round 4: it appears as a guarantor payment and Tarek owes Mahmoud
+INSERT INTO payment (contribution_id, paid_by, amount, paid_date)
+VALUES ((SELECT contribution_id FROM contribution WHERE round_id = 4 AND share_id = 9), 15, 1000, '2026-12-05');
+SELECT member_id, guarantor_id, paid_for_member, reimbursed, member_still_owes_guarantor FROM v_guarantor_payment WHERE round_no = 4 AND circle_id = 1;
+
+-- T21 [ACCEPT] Youssef (who left on 2026-10-25) pays his own old debt of 200: he was the holder on the due date, so it is accepted
+INSERT INTO payment (contribution_id, paid_by, amount, paid_date)
+VALUES ((SELECT contribution_id FROM contribution WHERE round_id = 4 AND share_id = 7), 6, 200, '2026-11-30');
+SELECT holder_id, amount_due, paid, balance FROM v_contribution_balance WHERE round_id = 4 AND share_id = 7;
+
+-- T22 [REJECT:Rule 11] Karim (the new holder, not the holder on 2026-10-05, not a guarantor) pays Youssef's old debt
+INSERT INTO payment (contribution_id, paid_by, amount, paid_date)
+VALUES ((SELECT contribution_id FROM contribution WHERE round_id = 4 AND share_id = 7), 13, 200, '2026-11-30');
