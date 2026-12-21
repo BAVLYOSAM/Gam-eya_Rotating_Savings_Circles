@@ -1,0 +1,10 @@
+-- =====================================================================
+-- Gam'eya - Constraint, trigger and business-rule tests (FINAL VERSION)
+-- Every test runs inside a transaction that is ROLLED BACK, so the database never changes.
+-- Header format:   -- T## [REJECT:<text that must appear in the error>] description
+--                  -- T## [ACCEPT] description
+-- A REJECT test passes ONLY if the LAST statement fails with the expected message
+-- (so a test cannot pass because of an unrelated error). An ACCEPT test passes if nothing fails.
+-- If the last statement is a SELECT, its rows are shown as evidence.
+-- To try one test by hand in DB Browser: run its statements, then press Revert Changes.
+-- =====================================================================
