@@ -359,3 +359,20 @@ BEGIN
                   JOIN cycle cy ON cy.cycle_id = r.cycle_id
                   WHERE r.round_id = NEW.round_id);
 END;
+
+-- Rule 10: a circle cannot have more shares or more rounds per cycle than its total_shares
+CREATE TRIGGER trg_share_limit
+BEFORE INSERT ON share
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 10: share_no is larger than total_shares of the circle')
+    WHERE NEW.share_no > (SELECT total_shares FROM circle WHERE circle_id = NEW.circle_id);
+END;
+
+CREATE TRIGGER trg_round_limit
+BEFORE INSERT ON circle_round
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 10: round_no is larger than total_shares of the circle')
+    WHERE NEW.round_no > (SELECT ci.total_shares FROM cycle cy
+                          JOIN circle ci ON ci.circle_id = cy.circle_id
+                          WHERE cy.cycle_id = NEW.cycle_id);
+END;
