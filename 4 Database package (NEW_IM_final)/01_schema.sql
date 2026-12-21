@@ -228,3 +228,15 @@ CREATE INDEX ix_payment_payer    ON payment(paid_by);
 CREATE INDEX ix_penalty_contrib  ON penalty(contribution_id);
 CREATE INDEX ix_payout_share     ON payout(share_id);
 CREATE INDEX ix_reimb_payment    ON guarantor_reimbursement(payment_id);
+
+-- =====================================================================
+-- VIEWS (used by the queries)
+-- =====================================================================
+
+-- The current turn of each round = the highest version
+CREATE VIEW v_current_turn AS
+SELECT t.round_id, t.version_no, t.share_id, t.swap_id
+FROM turn_assignment t
+WHERE t.version_no = (SELECT MAX(t2.version_no)
+                      FROM turn_assignment t2
+                      WHERE t2.round_id = t.round_id);
