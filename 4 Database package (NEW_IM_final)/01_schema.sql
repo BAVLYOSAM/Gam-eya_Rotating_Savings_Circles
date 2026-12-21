@@ -376,3 +376,35 @@ BEGIN
                           JOIN circle ci ON ci.circle_id = cy.circle_id
                           WHERE cy.cycle_id = NEW.cycle_id);
 END;
+
+-- Rules 7, 8, 8b, 9: versions of the turn order (Rule 8 plus UNIQUE(round_id, swap_id) mean a swap can change only two rounds;
+-- Rule 8b stops a third version of the same swap; the "not fewer than two" half is the deferred FK swap_has_two_versions)
+CREATE TRIGGER trg_turn_version
+BEFORE INSERT ON turn_assignment
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 7: version_no must be the next version of this round')
+    WHERE NEW.version_no <> COALESCE((SELECT MAX(version_no) FROM turn_assignment
+                                      WHERE round_id = NEW.round_id), 0) + 1;
+    SELECT RAISE(ABORT, 'Rule 7: the share must belong to the circle of the round')
+    WHERE (SELECT circle_id FROM share WHERE share_id = NEW.share_id)
+              <> (SELECT cy.circle_id FROM circle_round r
+                  JOIN cycle cy ON cy.cycle_id = r.cycle_id
+                  WHERE r.round_id = NEW.round_id);
+    SELECT RAISE(ABORT, 'Rule 8: a swap version must exchange the previous share with the swap partner')
+    WHERE NEW.swap_id IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM turn_swap s
+        JOIN circle_round r ON r.round_id = NEW.round_id
+        WHERE s.swap_id = NEW.swap_id
+          AND s.cycle_id = r.cycle_id
+          AND ((s.share_a = (SELECT share_id FROM turn_assignment WHERE round_id = NEW.round_id
+                             ORDER BY version_no DESC LIMIT 1) AND s.share_b = NEW.share_id)
+            OR (s.share_b = (SELECT share_id FROM turn_assignment WHERE round_id = NEW.round_id
+                             ORDER BY version_no DESC LIMIT 1) AND s.share_a = NEW.share_id)));
+    SELECT RAISE(ABORT, 'Rule 8b: a swap creates exactly two turn versions, this swap already has two')
+    WHERE NEW.swap_id IS NOT NULL
+      AND (SELECT COUNT(*) FROM turn_assignment WHERE swap_id = NEW.swap_id) >= 2;
+    SELECT RAISE(ABORT, 'Rule 9: the pot of this round was already paid out, its turn cannot change')
+    WHERE NEW.version_no > 1
+      AND EXISTS (SELECT 1 FROM payout WHERE round_id = NEW.round_id);
+END;
