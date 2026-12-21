@@ -1,0 +1,257 @@
+GAM'EYA - CONSTRAINT / TRIGGER / BUSINESS-RULE TEST REPORT
+================================================================
+
+T01 PASS  Overlapping holding for share 1 (Mona already holds it from 2026-07-05)
+      expected: must be REJECTED (Rule 1)
+      actual:   rejected: Rule 1: holdings of the same share must not overlap
+
+T02 PASS  Making holding 8 (Karim) start before Youssef's holding of share 7 ends (UPDATE path)
+      expected: must be REJECTED (Rule 1)
+      actual:   rejected: Rule 1: holdings of the same share must not overlap
+
+T03 PASS  Adjacent holdings are allowed: Karim leaves on 2026-12-01 and Salma starts the same day (to_date is exclusive)
+      expected: must be ACCEPTED
+      actual:   accepted
+      holding_id | person_id | from_date  | to_date    | end_reason
+      -----------+-----------+------------+------------+-----------
+      7          | 6         | 2026-07-05 | 2026-10-25 | dropout   
+      8          | 13        | 2026-10-25 | 2026-12-01 | replaced  
+      18         | 14        | 2026-12-01 |            |           
+      (3 rows)
+
+T04 PASS  A holding that ends before it starts (holding 7 starts 2026-07-05)
+      expected: must be REJECTED (CHECK constraint failed: to_date IS NULL OR to_date > from_date)
+      actual:   rejected: CHECK constraint failed: to_date IS NULL OR to_date > from_date
+
+T05 PASS  A holding with an end_reason but no end date
+      expected: must be REJECTED (CHECK constraint failed)
+      actual:   rejected: CHECK constraint failed: (to_date IS NULL AND end_reason IS NULL)
+        OR (to_date IS NOT NULL AND end_reason IS NOT NULL)
+
+T06 PASS  A guarantor guaranteeing his own share (holding 6 belongs to Heba, person 5)
+      expected: must be REJECTED (Rule 2)
+      actual:   rejected: Rule 2: a guarantor cannot guarantee his own share
+
+T07 PASS  A guarantee for a holding that does not exist
+      expected: must be REJECTED (FOREIGN KEY constraint failed)
+      actual:   rejected: FOREIGN KEY constraint failed
+
+T08 PASS  A second contribution for the same share in the same round
+      expected: must be REJECTED (UNIQUE constraint failed: contribution.round_id, contribution.share_id)
+      actual:   rejected: UNIQUE constraint failed: contribution.round_id, contribution.share_id
+
+T09 PASS  A swap that mixes a share of circle 1 with a share of circle 2
+      expected: must be REJECTED (Rule 3)
+      actual:   rejected: Rule 3: both swapped shares must belong to the cycle's circle
+
+T10 PASS  A swap approved by Omar, who is not the organizer of circle 1
+      expected: must be REJECTED (Rule 6)
+      actual:   rejected: Rule 6: a swap can only be approved by the organizer of the circle
+
+T11 PASS  A swap of a share with itself
+      expected: must be REJECTED (CHECK constraint failed: share_a <> share_b)
+      actual:   rejected: CHECK constraint failed: share_a <> share_b
+
+T12 PASS  A 13th share in a circle with 12 shares
+      expected: must be REJECTED (Rule 10)
+      actual:   rejected: Rule 10: share_no is larger than total_shares of the circle
+
+T13 PASS  A 13th round in a cycle of a 12-share circle
+      expected: must be REJECTED (Rule 10)
+      actual:   rejected: Rule 10: round_no is larger than total_shares of the circle
+
+T14 PASS  A contribution whose share (circle 2) and round (circle 1) belong to different circles
+      expected: must be REJECTED (Rule 4)
+      actual:   rejected: Rule 4: share and round must belong to the same circle
+
+T15 PASS  A negative payment (the payer is valid, so only the CHECK can fail)
+      expected: must be REJECTED (CHECK constraint failed: amount > 0)
+      actual:   rejected: CHECK constraint failed: amount > 0
+
+T16 PASS  An impossible date
+      expected: must be REJECTED (CHECK constraint failed: date(due_date) IS due_date)
+      actual:   rejected: CHECK constraint failed: date(due_date) IS due_date
+
+T17 PASS  A national id that contains letters
+      expected: must be REJECTED (CHECK constraint failed)
+      actual:   rejected: CHECK constraint failed: national_id IS NULL
+                                    OR (length(national_id) = 14 AND national_id NOT GLOB '*[^0-9]*')
+
+T18 PASS  A phone number that already belongs to Mona
+      expected: must be REJECTED (UNIQUE constraint failed: person.phone)
+      actual:   rejected: UNIQUE constraint failed: person.phone
+
+T19 PASS  A stranger (Salma) pays Tarek's unpaid contribution of round 4
+      expected: must be REJECTED (Rule 11)
+      actual:   rejected: Rule 11: the payer must be the holder on the due date or his guarantor
+
+T20 PASS  Tarek's guarantor Mahmoud pays Tarek's unpaid round 4: it appears as a guarantor payment and Tarek owes Mahmoud
+      expected: must be ACCEPTED
+      actual:   accepted
+      member_id | guarantor_id | paid_for_member | reimbursed | member_still_owes_guarantor
+      ----------+--------------+-----------------+------------+----------------------------
+      8         | 15           | 1000            | 0          | 1000                       
+      (1 row)
+
+T21 PASS  Youssef (who left on 2026-10-25) pays his own old debt of 200: he was the holder on the due date, so it is accepted
+      expected: must be ACCEPTED
+      actual:   accepted
+      holder_id | amount_due | paid | balance
+      ----------+------------+------+--------
+      6         | 1000       | 1000 | 0      
+      (1 row)
+
+T22 PASS  Karim (the new holder, not the holder on 2026-10-05, not a guarantor) pays Youssef's old debt
+      expected: must be REJECTED (Rule 11)
+      actual:   rejected: Rule 11: the payer must be the holder on the due date or his guarantor
+
+T23 PASS  Reimbursing a payment that the holder paid himself (Mona, round 1)
+      expected: must be REJECTED (Rule 12)
+      actual:   rejected: Rule 12: only a payment made by a guarantor can be reimbursed
+
+T24 PASS  Heba has already repaid 500 of Nour's 1,080: repaying another 600 would be too much
+      expected: must be REJECTED (Rule 13)
+      actual:   rejected: Rule 13: reimbursements cannot be more than the guarantor paid
+
+T25 PASS  A reimbursement dated before the guarantor payment (paid 2026-09-12)
+      expected: must be REJECTED (Rule 14)
+      actual:   rejected: Rule 14: a reimbursement cannot be before the guarantor payment
+
+T26 PASS  Heba repays the remaining 580: the debt to Nour becomes 0
+      expected: must be ACCEPTED
+      actual:   accepted
+      member_id | guarantor_id | paid_for_member | reimbursed | member_still_owes_guarantor
+      ----------+--------------+-----------------+------------+----------------------------
+      5         | 12           | 1080            | 1080       | 0                          
+      (1 row)
+
+T27 PASS  A penalty assessed on the due date itself (round 4, due 2026-10-05)
+      expected: must be REJECTED (Rule 15)
+      actual:   rejected: Rule 15: a penalty must be assessed after the due date
+
+T28 PASS  A penalty on a contribution that has NO payment at all (Tarek, round 4): the balance becomes 1,020
+      expected: must be ACCEPTED
+      actual:   accepted
+      amount_due | paid | penalties | balance
+      -----------+------+-----------+--------
+      1000       | 0    | 20        | 1020   
+      (1 row)
+
+T29 PASS  A penalty with an unknown status (the date is valid, so only the CHECK can fail)
+      expected: must be REJECTED (CHECK constraint failed)
+      actual:   rejected: CHECK constraint failed: status IN ('charged', 'waived')
+
+T30 PASS  Turn version 5 for round 3, skipping versions
+      expected: must be REJECTED (Rule 7: version_no must be the next version)
+      actual:   rejected: Rule 7: version_no must be the next version of this round
+
+T31 PASS  Version 2 of round 3 gives the turn to share 4, which is not part of swap 1 (shares 2 and 6)
+      expected: must be REJECTED (Rule 8)
+      actual:   rejected: Rule 8: a swap version must exchange the previous share with the swap partner
+
+T32 PASS  A valid-looking swap (shares 1 and 2) on round 1, whose pot was already paid out
+      expected: must be REJECTED (Rule 9)
+      actual:   rejected: Rule 9: the pot of this round was already paid out, its turn cannot change
+
+T33 PASS  One more valid swap (shares 10 and 11, rounds 10 and 11): the current order changes, nothing is lost
+      expected: must be ACCEPTED
+      actual:   accepted
+      round_no | version_no | share_no
+      ---------+------------+---------
+      8        | 3          | 9       
+      9        | 2          | 12      
+      10       | 2          | 11      
+      11       | 2          | 10      
+      12       | 2          | 8       
+      (5 rows)
+
+T34 PASS  CONSECUTIVE swaps: swap A (shares 10,11) and then swap B (shares 10,12) touch round 11 twice; round 11 ends with 3 versions
+      expected: must be ACCEPTED
+      actual:   accepted
+      round_no | version_no | share_no
+      ---------+------------+---------
+      8        | 3          | 9       
+      9        | 3          | 10      
+      10       | 2          | 11      
+      11       | 3          | 12      
+      12       | 2          | 8       
+      (5 rows)
+
+T35 PASS  Payout of round 6 to the right share (2, Ahmed) but the WRONG person (Omar)
+      expected: must be REJECTED (Rule 5c)
+      actual:   rejected: Rule 5c: paid_to is not the holder of the share on the payout date
+
+T36 PASS  Payout of round 6 to the right share and the right person (Ahmed)
+      expected: must be ACCEPTED
+      actual:   accepted
+      round_id | share_id | paid_to | payout_date
+      ---------+----------+---------+------------
+      6        | 2        | 2       | 2026-12-06 
+      (1 row)
+
+T37 PASS  Payout of round 8 to share 12, which held the turn in an OLD version (the current turn is share 9)
+      expected: must be REJECTED (Rule 5a)
+      actual:   rejected: Rule 5a: payout share is not the current turn of this round
+
+T38 PASS  Payout of round 6 dated before the round's due date (2026-12-05)
+      expected: must be REJECTED (Rule 5b)
+      actual:   rejected: Rule 5b: payout date is before the due date of the round
+
+T39 PASS  Payout of round 7 (share 7) to Youssef in 2027: he left share 7 on 2026-10-25
+      expected: must be REJECTED (Rule 5c)
+      actual:   rejected: Rule 5c: paid_to is not the holder of the share on the payout date
+
+T40 PASS  Payout of round 7 (share 7) to Karim, the current holder
+      expected: must be ACCEPTED
+      actual:   accepted
+      round_id | share_id | paid_to | payout_date
+      ---------+----------+---------+------------
+      7        | 7        | 13      | 2027-01-06 
+      (1 row)
+
+T41 PASS  A second payout for round 1 (every payout rule is satisfied, only the uniqueness fails)
+      expected: must be REJECTED (UNIQUE constraint failed: payout.round_id)
+      actual:   rejected: UNIQUE constraint failed: payout.round_id
+
+T42 PASS  Changing the recipient of an existing payout to a person who does not hold the share (UPDATE path)
+      expected: must be REJECTED (Rule 5c)
+      actual:   rejected: Rule 5c: paid_to is not the holder of the share on the payout date
+
+T43 PASS  A share for a circle that does not exist
+      expected: must be REJECTED (FOREIGN KEY constraint failed)
+      actual:   rejected: FOREIGN KEY constraint failed
+
+T44 PASS  Deleting Mona, who is the organizer of circle 1 and holds share 1
+      expected: must be REJECTED (FOREIGN KEY constraint failed)
+      actual:   rejected: FOREIGN KEY constraint failed
+
+T45 PASS  A swap with no approval at all (approved_by missing)
+      expected: must be REJECTED (NOT NULL constraint failed: turn_swap.approved_by)
+      actual:   rejected: NOT NULL constraint failed: turn_swap.approved_by
+
+T46 PASS  A valid swap approved by Mona (the organizer) with its two turn versions, inserted in one transaction
+      expected: must be ACCEPTED (checked at COMMIT)
+      actual:   accepted and committed
+      swap_id | approved_by | versions
+      --------+-------------+---------
+      4       | 1           | 2       
+      (1 row)
+
+T47 PASS  Rule 8b: a swap with only ONE turn version (round 10 only) cannot be committed
+      expected: must be REJECTED (FOREIGN KEY constraint failed) (checked at COMMIT)
+      actual:   rejected at COMMIT: FOREIGN KEY constraint failed
+
+T48 PASS  Rule 8b: a swap with NO turn version at all cannot be committed
+      expected: must be REJECTED (FOREIGN KEY constraint failed) (checked at COMMIT)
+      actual:   rejected at COMMIT: FOREIGN KEY constraint failed
+
+T49 PASS  Rule 8b: a THIRD turn version for the same swap is rejected (the swap already created versions for rounds 10 and 11)
+      expected: must be REJECTED (Rule 8b)
+      actual:   rejected: Rule 8b: a swap creates exactly two turn versions, this swap already has two
+
+DATABASE INTEGRITY AFTER ALL TESTS (every test was rolled back)
+  PRAGMA foreign_key_check: no violations
+  PRAGMA integrity_check:   ok
+  Q11 data-quality checks:  no rows (all good)
+
+SUMMARY: 49 passed, 0 failed, 0 not executed
