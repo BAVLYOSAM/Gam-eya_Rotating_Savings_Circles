@@ -78,3 +78,16 @@ CREATE TABLE share_holding (
     CHECK ((to_date IS NULL AND end_reason IS NULL)
         OR (to_date IS NOT NULL AND end_reason IS NOT NULL))
 );
+
+-- ---------------------------------------------------------------------
+-- 5. GUARANTEE: a guarantor covers a holding for a period
+-- ---------------------------------------------------------------------
+CREATE TABLE guarantee (
+    guarantee_id  INTEGER PRIMARY KEY,
+    holding_id    INTEGER NOT NULL REFERENCES share_holding(holding_id),
+    guarantor_id  INTEGER NOT NULL REFERENCES person(person_id),
+    from_date     TEXT NOT NULL CHECK (date(from_date) IS from_date),
+    to_date       TEXT CHECK (date(to_date) IS to_date),
+    UNIQUE (holding_id, guarantor_id, from_date),
+    CHECK (to_date IS NULL OR to_date > from_date)
+);
