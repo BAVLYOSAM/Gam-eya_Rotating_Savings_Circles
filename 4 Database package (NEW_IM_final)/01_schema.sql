@@ -240,3 +240,33 @@ FROM turn_assignment t
 WHERE t.version_no = (SELECT MAX(t2.version_no)
                       FROM turn_assignment t2
                       WHERE t2.round_id = t.round_id);
+
+-- One row per contribution: due, paid, charged penalties, balance, and the person
+-- who HELD the share on the due date (the one who owes).
+CREATE VIEW v_contribution_balance AS
+SELECT c.contribution_id,
+       cy.circle_id,
+       cy.cycle_id,
+       r.round_id,
+       r.round_no,
+       r.due_date,
+       c.share_id,
+       h.person_id AS holder_id,
+       c.amount_due,
+       COALESCE((SELECT SUM(p.amount) FROM payment p
+                 WHERE p.contribution_id = c.contribution_id), 0) AS paid,
+       COALESCE((SELECT SUM(pe.amount) FROM penalty pe
+                 WHERE pe.contribution_id = c.contribution_id
+                   AND pe.status = 'charged'), 0)                 AS penalties,
+       c.amount_due
+         + COALESCE((SELECT SUM(pe.amount) FROM penalty pe
+                     WHERE pe.contribution_id = c.contribution_id
+                       AND pe.status = 'charged'), 0)
+         - COALESCE((SELECT SUM(p.amount) FROM payment p
+                     WHERE p.contribution_id = c.contribution_id), 0) AS balance
+FROM contribution c
+JOIN circle_round r  ON r.round_id = c.round_id
+JOIN cycle cy        ON cy.cycle_id = r.cycle_id
+JOIN share_holding h ON h.share_id = c.share_id
+                    AND r.due_date >= h.from_date
+                    AND (h.to_date IS NULL OR r.due_date < h.to_date);
