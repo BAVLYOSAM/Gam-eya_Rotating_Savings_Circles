@@ -348,3 +348,14 @@ BEGIN
                               JOIN circle ci ON ci.circle_id = cy.circle_id
                               WHERE cy.cycle_id = NEW.cycle_id);
 END;
+
+-- Rule 4: a contribution's share and round must belong to the same circle
+CREATE TRIGGER trg_contribution_same_circle
+BEFORE INSERT ON contribution
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 4: share and round must belong to the same circle')
+    WHERE (SELECT circle_id FROM share WHERE share_id = NEW.share_id)
+              <> (SELECT cy.circle_id FROM circle_round r
+                  JOIN cycle cy ON cy.cycle_id = r.cycle_id
+                  WHERE r.round_id = NEW.round_id);
+END;
