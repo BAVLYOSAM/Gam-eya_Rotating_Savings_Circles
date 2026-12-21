@@ -462,3 +462,17 @@ BEGIN
                             AND NEW.paid_date >= g.from_date
                             AND (g.to_date IS NULL OR NEW.paid_date < g.to_date))));
 END;
+
+-- Rules 12, 13, 14: reimbursement of a guarantor payment
+CREATE TRIGGER trg_reimbursement_rules
+BEFORE INSERT ON guarantor_reimbursement
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 12: only a payment made by a guarantor can be reimbursed')
+    WHERE NOT EXISTS (SELECT 1 FROM v_guarantor_payment v WHERE v.payment_id = NEW.payment_id);
+    SELECT RAISE(ABORT, 'Rule 13: reimbursements cannot be more than the guarantor paid')
+    WHERE NEW.amount + COALESCE((SELECT SUM(amount) FROM guarantor_reimbursement
+                                 WHERE payment_id = NEW.payment_id), 0)
+          > (SELECT amount FROM payment WHERE payment_id = NEW.payment_id);
+    SELECT RAISE(ABORT, 'Rule 14: a reimbursement cannot be before the guarantor payment')
+    WHERE NEW.reimbursed_date < (SELECT paid_date FROM payment WHERE payment_id = NEW.payment_id);
+END;
