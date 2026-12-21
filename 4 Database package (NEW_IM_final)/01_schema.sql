@@ -91,3 +91,14 @@ CREATE TABLE guarantee (
     UNIQUE (holding_id, guarantor_id, from_date),
     CHECK (to_date IS NULL OR to_date > from_date)
 );
+
+-- ---------------------------------------------------------------------
+-- 6. CYCLE: one complete pass through all shares of a circle
+-- ---------------------------------------------------------------------
+CREATE TABLE cycle (
+    cycle_id    INTEGER PRIMARY KEY,
+    circle_id   INTEGER NOT NULL REFERENCES circle(circle_id),
+    cycle_no    INTEGER NOT NULL CHECK (cycle_no > 0),
+    start_date  TEXT NOT NULL CHECK (date(start_date) IS start_date),
+    UNIQUE (circle_id, cycle_no)
+);
