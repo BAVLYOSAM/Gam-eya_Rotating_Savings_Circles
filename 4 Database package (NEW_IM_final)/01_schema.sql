@@ -332,3 +332,19 @@ BEGIN
     WHERE NEW.guarantor_id = (SELECT person_id FROM share_holding
                               WHERE holding_id = NEW.holding_id);
 END;
+
+-- Rule 3 and Rule 6: a swap involves two shares of the cycle's circle and is approved by the organizer.
+-- (The approval itself is mandatory: approved_by is NOT NULL, so every swap has exactly one approver.)
+CREATE TRIGGER trg_swap_rules
+BEFORE INSERT ON turn_swap
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 3: both swapped shares must belong to the cycle''s circle')
+    WHERE (SELECT circle_id FROM share WHERE share_id = NEW.share_a)
+              <> (SELECT circle_id FROM cycle WHERE cycle_id = NEW.cycle_id)
+       OR (SELECT circle_id FROM share WHERE share_id = NEW.share_b)
+              <> (SELECT circle_id FROM cycle WHERE cycle_id = NEW.cycle_id);
+    SELECT RAISE(ABORT, 'Rule 6: a swap can only be approved by the organizer of the circle')
+    WHERE NEW.approved_by <> (SELECT ci.organizer_id FROM cycle cy
+                              JOIN circle ci ON ci.circle_id = cy.circle_id
+                              WHERE cy.cycle_id = NEW.cycle_id);
+END;
