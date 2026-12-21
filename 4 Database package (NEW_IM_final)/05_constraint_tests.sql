@@ -179,3 +179,27 @@ INSERT INTO share (circle_id, share_no) VALUES (99, 1);
 -- T44 [REJECT:FOREIGN KEY constraint failed] Deleting Mona, who is the organizer of circle 1 and holds share 1
 DELETE FROM person WHERE person_id = 1;
 
+
+-- T45 [REJECT:NOT NULL constraint failed: turn_swap.approved_by] A swap with no approval at all (approved_by missing)
+INSERT INTO turn_swap (cycle_id, share_a, share_b, swap_date) VALUES (1, 10, 11, '2026-12-05');
+
+-- T46 [COMMIT-ACCEPT] A valid swap approved by Mona (the organizer) with its two turn versions, inserted in one transaction
+INSERT INTO turn_swap (cycle_id, share_a, share_b, approved_by, swap_date) VALUES (1, 10, 11, 1, '2026-12-05');
+INSERT INTO turn_assignment (round_id, version_no, share_id, swap_id) VALUES
+  (10, 2, 11, (SELECT MAX(swap_id) FROM turn_swap)),
+  (11, 2, 10, (SELECT MAX(swap_id) FROM turn_swap));
+SELECT swap_id, approved_by, (SELECT COUNT(*) FROM turn_assignment t WHERE t.swap_id = s.swap_id) AS versions FROM turn_swap s WHERE swap_id = (SELECT MAX(swap_id) FROM turn_swap);
+
+-- T47 [COMMIT-REJECT:FOREIGN KEY constraint failed] Rule 8b: a swap with only ONE turn version (round 10 only) cannot be committed
+INSERT INTO turn_swap (cycle_id, share_a, share_b, approved_by, swap_date) VALUES (1, 10, 11, 1, '2026-12-05');
+INSERT INTO turn_assignment (round_id, version_no, share_id, swap_id) VALUES (10, 2, 11, (SELECT MAX(swap_id) FROM turn_swap));
+
+-- T48 [COMMIT-REJECT:FOREIGN KEY constraint failed] Rule 8b: a swap with NO turn version at all cannot be committed
+INSERT INTO turn_swap (cycle_id, share_a, share_b, approved_by, swap_date) VALUES (1, 10, 11, 1, '2026-12-05');
+
+-- T49 [REJECT:Rule 8b] Rule 8b: a THIRD turn version for the same swap is rejected (the swap already created versions for rounds 10 and 11)
+INSERT INTO turn_swap (cycle_id, share_a, share_b, approved_by, swap_date) VALUES (1, 10, 11, 1, '2026-12-05');
+INSERT INTO turn_assignment (round_id, version_no, share_id, swap_id) VALUES
+  (10, 2, 11, (SELECT MAX(swap_id) FROM turn_swap)),
+  (11, 2, 10, (SELECT MAX(swap_id) FROM turn_swap));
+INSERT INTO turn_assignment (round_id, version_no, share_id, swap_id) VALUES (11, 3, 11, (SELECT MAX(swap_id) FROM turn_swap));
