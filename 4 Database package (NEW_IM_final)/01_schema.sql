@@ -486,3 +486,33 @@ BEGIN
                                 JOIN circle_round r ON r.round_id = c.round_id
                                 WHERE c.contribution_id = NEW.contribution_id);
 END;
+
+-- Rules 5a, 5b, 5c: a payout goes to the share that holds the CURRENT turn, on or after the due date,
+-- and to the person who is the holder of that share on the payout date (insert and update)
+CREATE TRIGGER trg_payout_rules
+BEFORE INSERT ON payout
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 5a: payout share is not the current turn of this round')
+    WHERE NEW.share_id IS NOT (SELECT share_id FROM v_current_turn WHERE round_id = NEW.round_id);
+    SELECT RAISE(ABORT, 'Rule 5b: payout date is before the due date of the round')
+    WHERE NEW.payout_date < (SELECT due_date FROM circle_round WHERE round_id = NEW.round_id);
+    SELECT RAISE(ABORT, 'Rule 5c: paid_to is not the holder of the share on the payout date')
+    WHERE NOT EXISTS (SELECT 1 FROM share_holding h
+                      WHERE h.share_id = NEW.share_id AND h.person_id = NEW.paid_to
+                        AND NEW.payout_date >= h.from_date
+                        AND (h.to_date IS NULL OR NEW.payout_date < h.to_date));
+END;
+
+CREATE TRIGGER trg_payout_rules_upd
+BEFORE UPDATE OF round_id, share_id, paid_to, payout_date ON payout
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 5a: payout share is not the current turn of this round')
+    WHERE NEW.share_id IS NOT (SELECT share_id FROM v_current_turn WHERE round_id = NEW.round_id);
+    SELECT RAISE(ABORT, 'Rule 5b: payout date is before the due date of the round')
+    WHERE NEW.payout_date < (SELECT due_date FROM circle_round WHERE round_id = NEW.round_id);
+    SELECT RAISE(ABORT, 'Rule 5c: paid_to is not the holder of the share on the payout date')
+    WHERE NOT EXISTS (SELECT 1 FROM share_holding h
+                      WHERE h.share_id = NEW.share_id AND h.person_id = NEW.paid_to
+                        AND NEW.payout_date >= h.from_date
+                        AND (h.to_date IS NULL OR NEW.payout_date < h.to_date));
+END;
