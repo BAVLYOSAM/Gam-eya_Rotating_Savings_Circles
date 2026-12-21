@@ -34,3 +34,21 @@ INSERT INTO guarantee (holding_id, guarantor_id, from_date) VALUES (999, 12, '20
 
 -- T08 [REJECT:UNIQUE constraint failed: contribution.round_id, contribution.share_id] A second contribution for the same share in the same round
 INSERT INTO contribution (round_id, share_id, amount_due) VALUES (1, 1, 1000);
+
+-- T09 [REJECT:Rule 3] A swap that mixes a share of circle 1 with a share of circle 2
+INSERT INTO turn_swap (cycle_id, share_a, share_b, approved_by, swap_date) VALUES (1, 2, 13, 1, '2026-12-01');
+
+-- T10 [REJECT:Rule 6] A swap approved by Omar, who is not the organizer of circle 1
+INSERT INTO turn_swap (cycle_id, share_a, share_b, approved_by, swap_date) VALUES (1, 10, 11, 4, '2026-12-01');
+
+-- T11 [REJECT:CHECK constraint failed: share_a <> share_b] A swap of a share with itself
+INSERT INTO turn_swap (cycle_id, share_a, share_b, approved_by, swap_date) VALUES (1, 10, 10, 1, '2026-12-01');
+
+-- T12 [REJECT:Rule 10] A 13th share in a circle with 12 shares
+INSERT INTO share (circle_id, share_no) VALUES (1, 13);
+
+-- T13 [REJECT:Rule 10] A 13th round in a cycle of a 12-share circle
+INSERT INTO circle_round (cycle_id, round_no, due_date) VALUES (1, 13, '2027-07-05');
+
+-- T14 [REJECT:Rule 4] A contribution whose share (circle 2) and round (circle 1) belong to different circles
+INSERT INTO contribution (round_id, share_id, amount_due) VALUES (7, 13, 500);
