@@ -181,3 +181,14 @@ CREATE TABLE payment (
     amount           NUMERIC NOT NULL CHECK (amount > 0),
     paid_date        TEXT NOT NULL CHECK (date(paid_date) IS paid_date)
 );
+
+-- ---------------------------------------------------------------------
+-- 12. PENALTY: a charge for a late contribution (can be waived)
+-- ---------------------------------------------------------------------
+CREATE TABLE penalty (
+    penalty_id       INTEGER PRIMARY KEY,
+    contribution_id  INTEGER NOT NULL REFERENCES contribution(contribution_id),
+    amount           NUMERIC NOT NULL CHECK (amount >= 0),
+    assessed_date    TEXT NOT NULL CHECK (date(assessed_date) IS assessed_date),
+    status           TEXT NOT NULL CHECK (status IN ('charged', 'waived'))
+);
