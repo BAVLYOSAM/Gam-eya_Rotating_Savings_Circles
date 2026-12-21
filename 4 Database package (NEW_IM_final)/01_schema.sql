@@ -27,3 +27,13 @@ DROP TABLE IF EXISTS share;
 DROP TABLE IF EXISTS circle;
 DROP TABLE IF EXISTS person;
 
+-- ---------------------------------------------------------------------
+-- 1. PERSON: anyone who plays a role (organizer, member, guarantor, payer, receiver)
+-- ---------------------------------------------------------------------
+CREATE TABLE person (
+    person_id    INTEGER PRIMARY KEY,
+    full_name    TEXT NOT NULL,
+    phone        TEXT UNIQUE CHECK (phone IS NULL OR phone NOT GLOB '*[^0-9]*'),
+    national_id  TEXT UNIQUE CHECK (national_id IS NULL
+                                    OR (length(national_id) = 14 AND national_id NOT GLOB '*[^0-9]*'))
+);
