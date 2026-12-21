@@ -476,3 +476,13 @@ BEGIN
     SELECT RAISE(ABORT, 'Rule 14: a reimbursement cannot be before the guarantor payment')
     WHERE NEW.reimbursed_date < (SELECT paid_date FROM payment WHERE payment_id = NEW.payment_id);
 END;
+
+-- Rule 15: a penalty is charged after the due date
+CREATE TRIGGER trg_penalty_after_due
+BEFORE INSERT ON penalty
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 15: a penalty must be assessed after the due date')
+    WHERE NEW.assessed_date <= (SELECT r.due_date FROM contribution c
+                                JOIN circle_round r ON r.round_id = c.round_id
+                                WHERE c.contribution_id = NEW.contribution_id);
+END;
