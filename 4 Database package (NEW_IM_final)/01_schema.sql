@@ -408,3 +408,36 @@ BEGIN
     WHERE NEW.version_no > 1
       AND EXISTS (SELECT 1 FROM payout WHERE round_id = NEW.round_id);
 END;
+
+-- Rule 8b (atomic part): keep swap_complete in step with turn_assignment.
+-- A swap is complete when it has exactly two versions: one that gives a share to share_a and one to share_b.
+CREATE TRIGGER trg_swap_complete_ins
+AFTER INSERT ON turn_assignment
+WHEN NEW.swap_id IS NOT NULL
+BEGIN
+    INSERT OR IGNORE INTO swap_complete (swap_id)
+    SELECT s.swap_id FROM turn_swap s
+    WHERE s.swap_id = NEW.swap_id
+      AND (SELECT COUNT(*) FROM turn_assignment t WHERE t.swap_id = s.swap_id) = 2
+      AND EXISTS (SELECT 1 FROM turn_assignment t WHERE t.swap_id = s.swap_id AND t.share_id = s.share_a)
+      AND EXISTS (SELECT 1 FROM turn_assignment t WHERE t.swap_id = s.swap_id AND t.share_id = s.share_b);
+END;
+
+CREATE TRIGGER trg_swap_complete_del
+AFTER DELETE ON turn_assignment
+WHEN OLD.swap_id IS NOT NULL
+BEGIN
+    DELETE FROM swap_complete WHERE swap_id = OLD.swap_id;
+END;
+
+CREATE TRIGGER trg_swap_complete_upd
+AFTER UPDATE OF share_id, swap_id ON turn_assignment
+BEGIN
+    DELETE FROM swap_complete WHERE swap_id IN (OLD.swap_id, NEW.swap_id);
+    INSERT OR IGNORE INTO swap_complete (swap_id)
+    SELECT s.swap_id FROM turn_swap s
+    WHERE s.swap_id IN (OLD.swap_id, NEW.swap_id)
+      AND (SELECT COUNT(*) FROM turn_assignment t WHERE t.swap_id = s.swap_id) = 2
+      AND EXISTS (SELECT 1 FROM turn_assignment t WHERE t.swap_id = s.swap_id AND t.share_id = s.share_a)
+      AND EXISTS (SELECT 1 FROM turn_assignment t WHERE t.swap_id = s.swap_id AND t.share_id = s.share_b);
+END;
