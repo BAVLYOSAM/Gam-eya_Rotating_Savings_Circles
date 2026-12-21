@@ -168,3 +168,16 @@ CREATE TABLE contribution (
     amount_due       NUMERIC NOT NULL CHECK (amount_due > 0),
     UNIQUE (round_id, share_id)
 );
+
+-- ---------------------------------------------------------------------
+-- 11. PAYMENT: one real transfer of money towards a contribution.
+--     The payer is the holder of the share on the due date or his guarantor.
+--     (A "paid by guarantor" flag is NOT stored: it is derived, see v_guarantor_payment.)
+-- ---------------------------------------------------------------------
+CREATE TABLE payment (
+    payment_id       INTEGER PRIMARY KEY,
+    contribution_id  INTEGER NOT NULL REFERENCES contribution(contribution_id),
+    paid_by          INTEGER NOT NULL REFERENCES person(person_id),
+    amount           NUMERIC NOT NULL CHECK (amount > 0),
+    paid_date        TEXT NOT NULL CHECK (date(paid_date) IS paid_date)
+);
