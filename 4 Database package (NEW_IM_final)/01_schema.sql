@@ -205,3 +205,13 @@ CREATE TABLE payout (
     payout_date  TEXT NOT NULL CHECK (date(payout_date) IS payout_date),
     UNIQUE (share_id, payout_date)
 );
+
+-- ---------------------------------------------------------------------
+-- 14. GUARANTOR_REIMBURSEMENT: the member pays back (part of) what a guarantor paid for him
+-- ---------------------------------------------------------------------
+CREATE TABLE guarantor_reimbursement (
+    reimbursement_id  INTEGER PRIMARY KEY,
+    payment_id        INTEGER NOT NULL REFERENCES payment(payment_id),
+    amount            NUMERIC NOT NULL CHECK (amount > 0),
+    reimbursed_date   TEXT NOT NULL CHECK (date(reimbursed_date) IS reimbursed_date)
+);
