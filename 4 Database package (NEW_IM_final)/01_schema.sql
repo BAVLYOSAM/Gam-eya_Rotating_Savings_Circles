@@ -192,3 +192,16 @@ CREATE TABLE penalty (
     assessed_date    TEXT NOT NULL CHECK (date(assessed_date) IS assessed_date),
     status           TEXT NOT NULL CHECK (status IN ('charged', 'waived'))
 );
+
+-- ---------------------------------------------------------------------
+-- 13. PAYOUT: the pot handed over for a round (at most one per round)
+-- ---------------------------------------------------------------------
+CREATE TABLE payout (
+    payout_id    INTEGER PRIMARY KEY,
+    round_id     INTEGER NOT NULL UNIQUE REFERENCES circle_round(round_id),
+    share_id     INTEGER NOT NULL REFERENCES share(share_id),
+    paid_to      INTEGER NOT NULL REFERENCES person(person_id),
+    amount       NUMERIC NOT NULL CHECK (amount > 0),
+    payout_date  TEXT NOT NULL CHECK (date(payout_date) IS payout_date),
+    UNIQUE (share_id, payout_date)
+);
