@@ -172,3 +172,10 @@ INSERT INTO payout (round_id, share_id, paid_to, amount, payout_date) VALUES (1,
 
 -- T42 [REJECT:Rule 5c] Changing the recipient of an existing payout to a person who does not hold the share (UPDATE path)
 UPDATE payout SET paid_to = 4 WHERE round_id = 1;
+
+-- T43 [REJECT:FOREIGN KEY constraint failed] A share for a circle that does not exist
+INSERT INTO share (circle_id, share_no) VALUES (99, 1);
+
+-- T44 [REJECT:FOREIGN KEY constraint failed] Deleting Mona, who is the organizer of circle 1 and holds share 1
+DELETE FROM person WHERE person_id = 1;
+
