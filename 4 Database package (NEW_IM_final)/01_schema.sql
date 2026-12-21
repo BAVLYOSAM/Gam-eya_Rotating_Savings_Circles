@@ -215,3 +215,16 @@ CREATE TABLE guarantor_reimbursement (
     amount            NUMERIC NOT NULL CHECK (amount > 0),
     reimbursed_date   TEXT NOT NULL CHECK (date(reimbursed_date) IS reimbursed_date)
 );
+
+-- Indexes for foreign keys used in joins
+CREATE INDEX ix_holding_share    ON share_holding(share_id, from_date);
+CREATE INDEX ix_holding_person   ON share_holding(person_id);
+CREATE INDEX ix_guarantee_hold   ON guarantee(holding_id);
+CREATE INDEX ix_round_cycle      ON circle_round(cycle_id);
+CREATE INDEX ix_turn_share       ON turn_assignment(share_id);
+CREATE INDEX ix_contrib_share    ON contribution(share_id);
+CREATE INDEX ix_payment_contrib  ON payment(contribution_id);
+CREATE INDEX ix_payment_payer    ON payment(paid_by);
+CREATE INDEX ix_penalty_contrib  ON penalty(contribution_id);
+CREATE INDEX ix_payout_share     ON payout(share_id);
+CREATE INDEX ix_reimb_payment    ON guarantor_reimbursement(payment_id);
