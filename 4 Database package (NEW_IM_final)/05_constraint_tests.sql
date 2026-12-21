@@ -82,3 +82,24 @@ SELECT holder_id, amount_due, paid, balance FROM v_contribution_balance WHERE ro
 -- T22 [REJECT:Rule 11] Karim (the new holder, not the holder on 2026-10-05, not a guarantor) pays Youssef's old debt
 INSERT INTO payment (contribution_id, paid_by, amount, paid_date)
 VALUES ((SELECT contribution_id FROM contribution WHERE round_id = 4 AND share_id = 7), 13, 200, '2026-11-30');
+
+-- T23 [REJECT:Rule 12] Reimbursing a payment that the holder paid himself (Mona, round 1)
+INSERT INTO guarantor_reimbursement (payment_id, amount, reimbursed_date)
+VALUES ((SELECT p.payment_id FROM payment p JOIN contribution c ON c.contribution_id = p.contribution_id
+         WHERE c.round_id = 1 AND c.share_id = 1), 100, '2026-12-01');
+
+-- T24 [REJECT:Rule 13] Heba has already repaid 500 of Nour's 1,080: repaying another 600 would be too much
+INSERT INTO guarantor_reimbursement (payment_id, amount, reimbursed_date)
+VALUES ((SELECT p.payment_id FROM payment p JOIN contribution c ON c.contribution_id = p.contribution_id
+         WHERE c.round_id = 3 AND c.share_id = 6), 600, '2026-12-01');
+
+-- T25 [REJECT:Rule 14] A reimbursement dated before the guarantor payment (paid 2026-09-12)
+INSERT INTO guarantor_reimbursement (payment_id, amount, reimbursed_date)
+VALUES ((SELECT p.payment_id FROM payment p JOIN contribution c ON c.contribution_id = p.contribution_id
+         WHERE c.round_id = 3 AND c.share_id = 6), 10, '2026-09-01');
+
+-- T26 [ACCEPT] Heba repays the remaining 580: the debt to Nour becomes 0
+INSERT INTO guarantor_reimbursement (payment_id, amount, reimbursed_date)
+VALUES ((SELECT p.payment_id FROM payment p JOIN contribution c ON c.contribution_id = p.contribution_id
+         WHERE c.round_id = 3 AND c.share_id = 6), 580, '2026-12-01');
+SELECT member_id, guarantor_id, paid_for_member, reimbursed, member_still_owes_guarantor FROM v_guarantor_payment WHERE round_no = 3 AND circle_id = 1;
