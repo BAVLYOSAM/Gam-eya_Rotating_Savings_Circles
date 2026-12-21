@@ -147,3 +147,13 @@ CREATE TABLE turn_assignment (
     CHECK ((version_no = 1 AND swap_id IS NULL)
         OR (version_no > 1 AND swap_id IS NOT NULL))
 );
+
+-- ---------------------------------------------------------------------
+-- 9b. SWAP_COMPLETE: INTERNAL helper table, NOT an entity of the conceptual model (it is not in the E-R diagram).
+--     It holds the swap_id of every swap that already has EXACTLY two turn versions, one for share_a and one for
+--     share_b. Only the triggers below write to it. The deferred foreign key of turn_swap points here, so a swap
+--     with zero, one or three turn versions can never be committed.
+-- ---------------------------------------------------------------------
+CREATE TABLE swap_complete (
+    swap_id INTEGER PRIMARY KEY
+);
