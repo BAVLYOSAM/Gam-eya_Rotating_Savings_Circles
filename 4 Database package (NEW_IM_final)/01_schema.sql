@@ -52,3 +52,13 @@ CREATE TABLE circle (
     start_date       TEXT NOT NULL CHECK (date(start_date) IS start_date),
     status           TEXT NOT NULL CHECK (status IN ('active', 'closed'))
 );
+
+-- ---------------------------------------------------------------------
+-- 3. SHARE: the unit that pays every round and receives the pot once per cycle
+-- ---------------------------------------------------------------------
+CREATE TABLE share (
+    share_id   INTEGER PRIMARY KEY,
+    circle_id  INTEGER NOT NULL REFERENCES circle(circle_id),
+    share_no   INTEGER NOT NULL CHECK (share_no > 0),
+    UNIQUE (circle_id, share_no)
+);
