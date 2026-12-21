@@ -441,3 +441,24 @@ BEGIN
       AND EXISTS (SELECT 1 FROM turn_assignment t WHERE t.swap_id = s.swap_id AND t.share_id = s.share_a)
       AND EXISTS (SELECT 1 FROM turn_assignment t WHERE t.swap_id = s.swap_id AND t.share_id = s.share_b);
 END;
+
+-- Rule 11: the payer is the holder of the share on the due date, or an active guarantor of that holding
+CREATE TRIGGER trg_payment_payer
+BEFORE INSERT ON payment
+BEGIN
+    SELECT RAISE(ABORT, 'Rule 11: the payer must be the holder on the due date or his guarantor')
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM contribution c
+        JOIN circle_round r  ON r.round_id = c.round_id
+        JOIN share_holding h ON h.share_id = c.share_id
+                            AND r.due_date >= h.from_date
+                            AND (h.to_date IS NULL OR r.due_date < h.to_date)
+        WHERE c.contribution_id = NEW.contribution_id
+          AND (h.person_id = NEW.paid_by
+               OR EXISTS (SELECT 1 FROM guarantee g
+                          WHERE g.holding_id = h.holding_id
+                            AND g.guarantor_id = NEW.paid_by
+                            AND NEW.paid_date >= g.from_date
+                            AND (g.to_date IS NULL OR NEW.paid_date < g.to_date))));
+END;
