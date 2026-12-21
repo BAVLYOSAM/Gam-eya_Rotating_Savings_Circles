@@ -37,3 +37,18 @@ CREATE TABLE person (
     national_id  TEXT UNIQUE CHECK (national_id IS NULL
                                     OR (length(national_id) = 14 AND national_id NOT GLOB '*[^0-9]*'))
 );
+
+-- ---------------------------------------------------------------------
+-- 2. CIRCLE: one gam'eya with its rules
+-- ---------------------------------------------------------------------
+CREATE TABLE circle (
+    circle_id        INTEGER PRIMARY KEY,
+    name             TEXT NOT NULL,
+    organizer_id     INTEGER NOT NULL REFERENCES person(person_id),
+    share_amount     NUMERIC NOT NULL CHECK (share_amount > 0),
+    total_shares     INTEGER NOT NULL CHECK (total_shares > 1),
+    grace_days       INTEGER NOT NULL DEFAULT 0 CHECK (grace_days >= 0),
+    penalty_per_day  NUMERIC NOT NULL DEFAULT 0 CHECK (penalty_per_day >= 0),
+    start_date       TEXT NOT NULL CHECK (date(start_date) IS start_date),
+    status           TEXT NOT NULL CHECK (status IN ('active', 'closed'))
+);
