@@ -102,3 +102,15 @@ CREATE TABLE cycle (
     start_date  TEXT NOT NULL CHECK (date(start_date) IS start_date),
     UNIQUE (circle_id, cycle_no)
 );
+
+-- ---------------------------------------------------------------------
+-- 7. CIRCLE_ROUND: one monthly event (not called ROUND: that is an SQL function)
+-- ---------------------------------------------------------------------
+CREATE TABLE circle_round (
+    round_id  INTEGER PRIMARY KEY,
+    cycle_id  INTEGER NOT NULL REFERENCES cycle(cycle_id),
+    round_no  INTEGER NOT NULL CHECK (round_no > 0),
+    due_date  TEXT NOT NULL CHECK (date(due_date) IS due_date),
+    UNIQUE (cycle_id, round_no),
+    UNIQUE (cycle_id, due_date)
+);
