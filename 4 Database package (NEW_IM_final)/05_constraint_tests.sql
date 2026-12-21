@@ -52,3 +52,15 @@ INSERT INTO circle_round (cycle_id, round_no, due_date) VALUES (1, 13, '2027-07-
 
 -- T14 [REJECT:Rule 4] A contribution whose share (circle 2) and round (circle 1) belong to different circles
 INSERT INTO contribution (round_id, share_id, amount_due) VALUES (7, 13, 500);
+
+-- T15 [REJECT:CHECK constraint failed: amount > 0] A negative payment (the payer is valid, so only the CHECK can fail)
+INSERT INTO payment (contribution_id, paid_by, amount, paid_date) VALUES (1, 1, -50, '2026-07-05');
+
+-- T16 [REJECT:CHECK constraint failed: date(due_date) IS due_date] An impossible date
+UPDATE circle_round SET due_date = '2027-13-45' WHERE round_id = 12;
+
+-- T17 [REJECT:CHECK constraint failed] A national id that contains letters
+INSERT INTO person (full_name, phone, national_id) VALUES ('Test Person', '01099999999', 'ABCDEFGHIJKLMN');
+
+-- T18 [REJECT:UNIQUE constraint failed: person.phone] A phone number that already belongs to Mona
+INSERT INTO person (full_name, phone) VALUES ('Test Person', '01000000001');
