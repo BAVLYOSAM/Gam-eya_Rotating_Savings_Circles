@@ -270,3 +270,27 @@ JOIN cycle cy        ON cy.cycle_id = r.cycle_id
 JOIN share_holding h ON h.share_id = c.share_id
                     AND r.due_date >= h.from_date
                     AND (h.to_date IS NULL OR r.due_date < h.to_date);
+
+-- Payments made by someone other than the holder (the guarantor), with the debt that is left.
+-- The member (holder on the due date) owes this money to the guarantor.
+CREATE VIEW v_guarantor_payment AS
+SELECT pay.payment_id,
+       cy.circle_id,
+       r.round_no,
+       r.due_date,
+       h.person_id  AS member_id,
+       pay.paid_by  AS guarantor_id,
+       pay.paid_date,
+       pay.amount   AS paid_for_member,
+       COALESCE((SELECT SUM(g.amount) FROM guarantor_reimbursement g
+                 WHERE g.payment_id = pay.payment_id), 0) AS reimbursed,
+       pay.amount - COALESCE((SELECT SUM(g.amount) FROM guarantor_reimbursement g
+                              WHERE g.payment_id = pay.payment_id), 0) AS member_still_owes_guarantor
+FROM payment pay
+JOIN contribution c  ON c.contribution_id = pay.contribution_id
+JOIN circle_round r  ON r.round_id = c.round_id
+JOIN cycle cy        ON cy.cycle_id = r.cycle_id
+JOIN share_holding h ON h.share_id = c.share_id
+                    AND r.due_date >= h.from_date
+                    AND (h.to_date IS NULL OR r.due_date < h.to_date)
+WHERE pay.paid_by <> h.person_id;
